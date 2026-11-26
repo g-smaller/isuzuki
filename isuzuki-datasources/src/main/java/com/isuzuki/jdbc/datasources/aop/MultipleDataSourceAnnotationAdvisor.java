@@ -12,12 +12,12 @@ import org.springframework.beans.factory.BeanFactoryAware;
  * @date : 2023/9/15
  * @description :
  */
-public class DynamicDataSourceAnnotationAdvisor extends AbstractPointcutAdvisor implements BeanFactoryAware {
+public class MultipleDataSourceAnnotationAdvisor extends AbstractPointcutAdvisor implements BeanFactoryAware {
 
     private Pointcut pointcut;
     private Advice advice;
 
-    public DynamicDataSourceAnnotationAdvisor(Pointcut pointcut, Advice advice) {
+    public MultipleDataSourceAnnotationAdvisor(Pointcut pointcut, Advice advice) {
         this.pointcut = pointcut;
         this.advice = advice;
     }

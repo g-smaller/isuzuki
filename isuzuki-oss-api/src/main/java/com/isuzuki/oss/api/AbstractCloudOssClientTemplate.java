@@ -59,19 +59,19 @@ public abstract class AbstractCloudOssClientTemplate<T> implements CloudOssClien
         return defaultBucketProperties;
     }
 
-    protected String resolvePathToObjectKey(CloudOssBucketProperties bucketProperties, String path) {
-        List<String> prefix = new ArrayList<>(4);
-        prefix.add(bucketProperties.getBucketName());
-
-        String key = path;
-        for (String s : prefix) {
-            key = key.replace(s + "/", "");
-        }
-        return key;
+    protected String handleObjectKey(CloudOssBucketProperties bucketProperties, String objectKey) {
+        String newObjectKey = CloudOssUtils.appendPath(bucketProperties.getBucketName(), objectKey);
+        return newObjectKey;
     }
 
-    protected String handlePreviewUrl(CloudOssBucketProperties bucketProperties, String key) {
-        return CloudOssUtils.appendFullPath(bucketProperties.getCustomEndpoint(), key);
+    protected String parsePathToObjectKey(CloudOssBucketProperties bucketProperties, String path) {
+        List<String> prefix = new ArrayList<>();
+        prefix.add(bucketProperties.getBucketName());
+        String newObjectKey = path;
+        for (String s : prefix) {
+            newObjectKey = newObjectKey.replace(s + "/", "");
+        }
+        return newObjectKey;
     }
 
     protected CloudOssBucketProperties getBucketPropertiesByAcl(String acl) {

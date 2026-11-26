@@ -46,25 +46,37 @@ public class CloudOssUtils {
         int i = path.indexOf("/");
         String bucketName = path.substring(0, i);
         String newObjectKey = path.substring(i + 1);
-        newObjectKey = resolveObjectKey(newObjectKey);
+        newObjectKey =  resolvePathToObjectKey(newObjectKey);
         return new CloudOssObjectKey(bucketName, newObjectKey);
 
     }
 
-    public static String resolveObjectKey(String objectKey) {
+    public static String resolvePathToObjectKey(String objectKey) {
         if (StringUtils.isBlank(objectKey)) {
             return "";
         }
-        String newObjectKey = objectKey;
-        int i = newObjectKey.indexOf("?");
-        if (i > 0) {
-            newObjectKey = newObjectKey.substring(0, i);
+
+        String path = objectKey;
+        if (objectKey.contains("http://") || objectKey.contains("https://")) {
+            path = objectKey.replace("http://", "")
+                    .replace("https://", "");
+
+
+            int i = path.indexOf("/");
+            if (i > 0) {
+                path = path.substring(i+1);
+            }
         }
 
-        if (newObjectKey.startsWith("/")) {
-            newObjectKey = newObjectKey.substring(1);
+        int i = path.indexOf("?");
+        if (i > 0) {
+            path = path.substring(0, i);
         }
-        return newObjectKey;
+
+        if (path.startsWith("/")) {
+            path = path.substring(1);
+        }
+        return path;
     }
 
     public static String appendFullPath(String endpoint, String context, String subPath) {

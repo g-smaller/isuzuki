@@ -69,10 +69,12 @@ public class S3CloudOssClientTemplate extends AbstractCloudOssClientTemplate<S3C
 
         software.amazon.awssdk.services.s3.model.PutObjectResponse response = s3Client.putObject(requestBuilder.build(), requestBody);
 
+        String newObjectKey = handleObjectKey(bucketProperties, objectKey);
+
         UploadObjectResponse uploadObjectResponse = new UploadObjectResponse();
         uploadObjectResponse.bucketName(bucketName)
-                .objectKey(objectKey)
-                .fileUrl(generatePresignedUrl(bucketProperties.getBucketName(), objectKey))
+                .objectKey(newObjectKey)
+                .fileUrl(generatePresignedUrl(bucketName, objectKey))
                 .requestId(response.responseMetadata().requestId())
                 .etag(response.eTag())
                 .versionId(response.versionId());
@@ -83,30 +85,34 @@ public class S3CloudOssClientTemplate extends AbstractCloudOssClientTemplate<S3C
 
     @Override
     public String generatePresignedUrl(GetPresignedObjectUrlRequest request) {
-        String bucketName = request.getBucketName();
-        String objectKey = request.getObjectKey();
+        String objectKey = CloudOssUtils.resolvePathToObjectKey(request.getObjectKey());
 
-        CloudOssBucketProperties bucketProperties = getBucketProperties(bucketName, objectKey);
-        bucketName = bucketProperties.getBucketName();
-        objectKey = resolvePathToObjectKey(bucketProperties, objectKey);
+        CloudOssBucketProperties bucketProperties = getBucketProperties(request.getBucketName(), objectKey);
 
+        objectKey = parsePathToObjectKey(bucketProperties, objectKey);
 
-        if (bucketProperties.isEnablePresigned()) {
+        String bucketName = bucketProperties.getBucketName();
 
-            long signatureExpirationMillis = request.getExpireMillsSeconds() <= 0L ? bucketProperties.getUploadExpireTime() : request.getExpireMillsSeconds();
+        long signatureExpirationMillis = request.getExpireMillsSeconds() <= 0L ? bucketProperties.getUploadExpireTime() : request.getExpireMillsSeconds();
 
-            S3Presigner presigner = getPresigner(bucketName);
+        S3Presigner presigner = getPresigner(bucketName);
 
-            String bucket = bucketName;
-            String key =  objectKey;
-            URL signedUrl = presigner.presignGetObject(builder -> {
-                builder.signatureDuration(Duration.ofMillis(signatureExpirationMillis));
-                builder.getObjectRequest(object -> object.bucket(bucket).key(key));
-            }).url();
+        String bucket = bucketName;
+        String key =  objectKey;
+        URL signedUrl = presigner.presignGetObject(builder -> {
+            builder.signatureDuration(Duration.ofMillis(signatureExpirationMillis));
+            builder.getObjectRequest(object -> object.bucket(bucket).key(key));
+        }).url();
 
-            objectKey = signedUrl.getPath() + "?" + signedUrl.getQuery();
+        String previewUrl = signedUrl.toString();
+
+        if (!bucketProperties.isEnablePresigned()) {
+            int i = previewUrl.indexOf("?");
+            if (i > 0) {
+                previewUrl = previewUrl.substring(0, i);
+            }
         }
-        return handlePreviewUrl(bucketProperties, objectKey);
+        return previewUrl;
     }
 
     @Override
@@ -117,7 +123,9 @@ public class S3CloudOssClientTemplate extends AbstractCloudOssClientTemplate<S3C
 
         CloudOssBucketProperties bucketProperties = getBucketPropertiesByAcl(metaValueAcl);
 
-        String url = CloudOssUtils.appendFullPath(bucketProperties.getCustomEndpoint(), bucketProperties.getBucketName());
+        String endpoint = StringUtils.isBlank(bucketProperties.getCustomEndpoint()) ? bucketProperties.getEndpoint() : bucketProperties.getCustomEndpoint();
+
+        String url = bucketProperties.isPathStyleAccessEnabled() ? CloudOssUtils.appendFullPath(endpoint, bucketProperties.getBucketName()) : endpoint;
         String objectKey = request.getObjectKey();
 
         int success_action_status = 204;
@@ -148,9 +156,9 @@ public class S3CloudOssClientTemplate extends AbstractCloudOssClientTemplate<S3C
                 String value = entry.getValue();
                 if (StringUtils.isNotBlank(value)) {
                     String metaKey = appendMeta(entry.getKey());
-                    policy.addStartsWithCondition(metaKey, value);
-
-                    credential.putMeta(metaKey, value);
+                    // policy.addStartsWithCondition(metaKey, value);
+                    // credential.putMeta(metaKey, value);
+                    credential.putHeader(metaKey, value);
                 }
             }
         }
@@ -205,8 +213,9 @@ public class S3CloudOssClientTemplate extends AbstractCloudOssClientTemplate<S3C
                 .serviceConfiguration(serviceConfiguration)
                 .build();
 
+        String s3PresignerEndpoint = StringUtils.isBlank(bucketProperties.getCustomEndpoint()) ? bucketProperties.getEndpoint() : bucketProperties.getCustomEndpoint();
         S3Presigner s3Presigner = S3Presigner.builder()
-                .endpointOverride(URI.create(bucketProperties.getEndpoint()))
+                .endpointOverride(URI.create(s3PresignerEndpoint))
                 .region(region)
                 .credentialsProvider(credentialsProvider)
                 .serviceConfiguration(serviceConfiguration)

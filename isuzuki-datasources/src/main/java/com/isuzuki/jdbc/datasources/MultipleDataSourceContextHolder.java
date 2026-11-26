@@ -12,7 +12,7 @@ import java.util.Deque;
  * @date : 2023/9/15
  * @description :
  */
-public class DynamicDataSourceContextHolder {
+public class MultipleDataSourceContextHolder {
 
     /**
      * 为什么要用链表存储(准确的是栈)
@@ -29,7 +29,7 @@ public class DynamicDataSourceContextHolder {
         }
     };
 
-    private DynamicDataSourceContextHolder() {
+    private MultipleDataSourceContextHolder() {
     }
 
     /**

@@ -1,7 +1,7 @@
 package com.isuzuki.jdbc.datasources.annotation;
 
 
-import com.isuzuki.jdbc.datasources.DynamicDataSourceConstants;
+import com.isuzuki.jdbc.datasources.MultipleDataSourceConstants;
 
 import java.lang.annotation.*;
 
@@ -14,8 +14,8 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @Inherited
-public @interface DynamicLookup {
+public @interface MultipleDataSourceLookup {
 
-    String value() default DynamicDataSourceConstants.MASTER;
+    String value() default MultipleDataSourceConstants.DATA_SOURCE_MASTER_KEY;
 
 }
